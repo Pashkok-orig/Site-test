@@ -1,0 +1,415 @@
+<!-- ... existing code ... -->
+    .nav-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 8px 8px 8px 18px;
+      border-radius: 999px;
+      transition: background-color 0.25s ease;
+      will-change: transform;
+    }
+
+    .brand {
+<!-- ... existing code ... -->
+      /* -------- 7. Упругая резиновая мембрана: нажатие + прокрутка -------- */
+      (function initElasticGravity() {
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+        if (reducedMotion.matches) return;
+
+        const dimpleEl = document.getElementById("gravityDimple");
+        const rippleEl = document.getElementById("gravityRipple");
+        const navPillEl = document.querySelector(".nav-pill");
+
+        // Аккуратная разбивка главного заголовка на буквы (с сохранением доступности)
+        function wrapHeadingChars(el) {
+          if (!el) return [];
+          const text = el.textContent.trim();
+          el.setAttribute("aria-label", text);
+          el.textContent = "";
+          const nodes = [];
+          const words = text.split(/\s+/);
+
+          words.forEach((word, wIdx) => {
+            const wordWrap = document.createElement("span");
+            wordWrap.style.display = "inline-block";
+            wordWrap.style.whiteSpace = "nowrap";
+            wordWrap.setAttribute("aria-hidden", "true");
+
+            Array.from(word).forEach((ch) => {
+              const span = document.createElement("span");
+              span.className = "elastic-char";
+              span.textContent = ch;
+              wordWrap.appendChild(span);
+              nodes.push(span);
+            });
+
+            el.appendChild(wordWrap);
+            if (wIdx < words.length - 1) {
+              el.appendChild(document.createTextNode(" "));
+            }
+          });
+          return nodes;
+        }
+
+        // Разбивка заголовков секций и манифеста на слова
+        function wrapHeadingWords(elements) {
+          const nodes = [];
+          elements.forEach((el) => {
+            const text = el.textContent.trim();
+            el.setAttribute("aria-label", text);
+            el.textContent = "";
+            const words = text.split(/\s+/);
+
+            words.forEach((word, idx) => {
+              const span = document.createElement("span");
+              span.className = "elastic-word";
+              span.setAttribute("aria-hidden", "true");
+              span.textContent = word;
+              el.appendChild(span);
+              nodes.push(span);
+              if (idx < words.length - 1) {
+                el.appendChild(document.createTextNode(" "));
+              }
+            });
+          });
+          return nodes;
+        }
+
+        const charEls = wrapHeadingChars(document.querySelector(".hero-title"));
+        const wordEls = wrapHeadingWords(
+          document.querySelectorAll(".section-title, .philosophy-statement")
+        );
+        const blockEls = Array.from(
+          document.querySelectorAll(
+            ".hero-subtitle, .hero-input-shell, .hero-optical-bg, .suggestion-btn, .philosophy-copy p, .research-card, .models-table tbody tr, .faq-item, .segmented-track"
+          )
+        );
+
+        function createNode(el, kind, idx) {
+          // Индивидуальная «масса» элемента для живой инерции при скролле
+          const massBase = kind === "char" ? 0.85 : kind === "word" ? 1.0 : 1.15;
+          const massJitter = ((idx * 37) % 10) * 0.025;
+          return {
+            el,
+            kind,
+            mass: massBase + massJitter,
+            x: 0, y: 0, vx: 0, vy: 0,
+            sx: 1, sy: 1, vsx: 0, vsy: 0,
+            rot: 0, vrot: 0,
+            skew: 0, vskew: 0,
+            rx: 0, vrx: 0,
+            ry: 0, vry: 0,
+            cx: 0, cy: 0,
+            nx: 0, // нормализованная позиция по горизонтали [-1..1]
+            dirty: false
+          };
+        }
+
+        const nodes = [
+          ...charEls.map((el, i) => createNode(el, "char", i)),
+          ...wordEls.map((el, i) => createNode(el, "word", i)),
+          ...blockEls.map((el, i) => createNode(el, "block", i))
+        ];
+
+        // Пружинное состояние плавающей стеклянной шапки при скролле
+        const navSpring = { y: 0, vy: 0, sy: 1, vsy: 0, dirty: false };
+
+        let isPressed = false;
+        let pointerX = 0;
+        let pointerY = 0;
+        let pressDepth = 0;
+
+        // Состояние скорости и инерции прокрутки
+        let lastScrollY = window.scrollY;
+        let scrollVel = 0;       // мгновенный импульс скролла
+        let smoothScroll = 0;    // сглаженная скорость для упругой мембраны
+        let rafId = null;
+
+        // Кэшируем центры элементов и их положение относительно центра экрана
+        function cacheNodeCenters() {
+          const halfW = Math.max(1, window.innerWidth * 0.5);
+          for (let i = 0; i < nodes.length; i++) {
+            const n = nodes[i];
+            const rect = n.el.getBoundingClientRect();
+            n.cx = rect.left + rect.width * 0.5 - n.x;
+            n.cy = rect.top + rect.height * 0.5 - n.y;
+            n.nx = Math.max(-1, Math.min(1, (n.cx - halfW) / halfW));
+          }
+        }
+
+        function triggerRipple(x, y) {
+          rippleEl.classList.remove("active");
+          rippleEl.style.setProperty("--rx", x + "px");
+          rippleEl.style.setProperty("--ry", y + "px");
+          void rippleEl.offsetWidth;
+          rippleEl.classList.add("active");
+        }
+
+        function startLoop() {
+          if (rafId === null) {
+            rafId = requestAnimationFrame(tick);
+          }
+        }
+
+        function tick() {
+          // 1. Плавное углубление гравитационной ямы при удержании
+          const targetDepth = isPressed ? 1 : 0;
+          pressDepth += (targetDepth - pressDepth) * (isPressed ? 0.16 : 0.22);
+
+          // 2. Затухание импульса прокрутки
+          smoothScroll += (scrollVel - smoothScroll) * 0.24;
+          scrollVel *= 0.72;
+          if (Math.abs(scrollVel) < 0.02) scrollVel = 0;
+          if (Math.abs(smoothScroll) < 0.01 && scrollVel === 0) smoothScroll = 0;
+
+          // Нормализованная сила скролла в диапазоне [-1..1]
+          const scrollNorm = Math.max(-1, Math.min(1, smoothScroll / 38));
+
+          // Обновляем оптическую вмятину в точке касания
+          if (pressDepth > 0.005) {
+            const dimpleScale = 0.55 + pressDepth * 0.65;
+            dimpleEl.style.opacity = String(Math.min(1, pressDepth * 1.1));
+            dimpleEl.style.transform =
+              "translate3d(" + pointerX + "px, " + pointerY + "px, 0) scale(" + dimpleScale.toFixed(3) + ")";
+          } else {
+            dimpleEl.style.opacity = "0";
+          }
+
+          const stiffness = 0.135;
+          const damping = 0.76;
+          let anyMoving = isPressed || pressDepth > 0.005 || Math.abs(smoothScroll) > 0.02;
+
+          // 3. Деликатный упругий отклик плавающей Liquid Glass шапки
+          if (navPillEl) {
+            const targetNavY = -scrollNorm * 4.5;
+            const targetNavSy = 1 + Math.abs(scrollNorm) * 0.014;
+            navSpring.vy = (navSpring.vy + (targetNavY - navSpring.y) * 0.16) * 0.76;
+            navSpring.vsy = (navSpring.vsy + (targetNavSy - navSpring.sy) * 0.16) * 0.76;
+            navSpring.y += navSpring.vy;
+            navSpring.sy += navSpring.vsy;
+
+            const navSettled =
+              Math.abs(navSpring.y) < 0.02 &&
+              Math.abs(navSpring.vy) < 0.02 &&
+              Math.abs(navSpring.sy - 1) < 0.0005;
+
+            if (!navSettled) {
+              anyMoving = true;
+              navSpring.dirty = true;
+              navPillEl.style.transform =
+                "translate3d(0, " + navSpring.y.toFixed(2) + "px, 0) scaleY(" + navSpring.sy.toFixed(4) + ")";
+            } else if (navSpring.dirty) {
+              navSpring.y = 0;
+              navSpring.vy = 0;
+              navSpring.sy = 1;
+              navSpring.vsy = 0;
+              navPillEl.style.transform = "";
+              navSpring.dirty = false;
+            }
+          }
+
+          // 4. Единый расчёт пружины (нажатие + прокрутка) для каждого элемента
+          for (let i = 0; i < nodes.length; i++) {
+            const n = nodes[i];
+            let tx = 0;
+            let ty = 0;
+            let tsx = 1;
+            let tsy = 1;
+            let trot = 0;
+            let tskew = 0;
+            let trx = 0;
+            let tryDeg = 0;
+
+            // Сила А: гравитационное притяжение при нажатии
+            if (isPressed && pressDepth > 0.001) {
+              const dx = pointerX - n.cx;
+              const dy = pointerY - n.cy;
+              const dist = Math.hypot(dx, dy);
+              const radius = n.kind === "block" ? 420 : 360;
+
+              if (dist < radius && dist > 1) {
+                const norm = 1 - dist / radius;
+                const falloff = norm * norm * pressDepth;
+                const ux = dx / dist;
+                const uy = dy / dist;
+
+                if (n.kind === "char") {
+                  const pull = falloff * 12.5;
+                  tx += ux * pull;
+                  ty += uy * pull;
+                  tsx -= falloff * 0.055;
+                  tsy -= falloff * 0.055;
+                  trot += (ux * uy) * falloff * 7;
+                } else if (n.kind === "word") {
+                  const pull = falloff * 10;
+                  tx += ux * pull;
+                  ty += uy * pull;
+                  tsx -= falloff * 0.035;
+                  tsy -= falloff * 0.035;
+                  trot += (ux * uy) * falloff * 4;
+                } else {
+                  const pull = falloff * 8.5;
+                  tx += ux * pull;
+                  ty += uy * pull;
+                  tsx -= falloff * 0.022;
+                  tsy -= falloff * 0.022;
+                  trx += -uy * falloff * 3.2;
+                  tryDeg += ux * falloff * 3.2;
+                }
+              }
+            }
+
+            // Сила Б: упругая резиновая мембрана и параболический прогиб при скролле
+            if (Math.abs(scrollNorm) > 0.001) {
+              const absS = Math.abs(scrollNorm);
+              // Параболический прогиб: центр чуть опережает края, как натянутая резина
+              const arch = 1 - n.nx * n.nx * 0.55;
+
+              if (n.kind === "char") {
+                ty += scrollNorm * (11.5 * arch * n.mass);
+                tx += -n.nx * absS * 2.2;
+                tsy += absS * 0.026;
+                tsx -= absS * 0.008;
+                tskew += scrollNorm * n.nx * 1.35;
+              } else if (n.kind === "word") {
+                ty += scrollNorm * (10.5 * arch * n.mass);
+                tsy += absS * 0.022;
+                tsx -= absS * 0.006;
+                tskew += scrollNorm * n.nx * 1.1;
+              } else {
+                ty += scrollNorm * (12.5 * n.mass);
+                tsy += absS * 0.018;
+                tsx -= absS * 0.005;
+                trx += scrollNorm * 2.1;
+              }
+            }
+
+            // Пружинная физика (damped harmonic oscillator) для упругого возврата
+            n.vx = (n.vx + (tx - n.x) * stiffness) * damping;
+            n.vy = (n.vy + (ty - n.y) * stiffness) * damping;
+            n.vsx = (n.vsx + (tsx - n.sx) * stiffness) * damping;
+            n.vsy = (n.vsy + (tsy - n.sy) * stiffness) * damping;
+            n.vrot = (n.vrot + (trot - n.rot) * stiffness) * damping;
+            n.vskew = (n.vskew + (tskew - n.skew) * stiffness) * damping;
+            n.vrx = (n.vrx + (trx - n.rx) * stiffness) * damping;
+            n.vry = (n.vry + (tryDeg - n.ry) * stiffness) * damping;
+
+            n.x += n.vx;
+            n.y += n.vy;
+            n.sx += n.vsx;
+            n.sy += n.vsy;
+            n.rot += n.vrot;
+            n.skew += n.vskew;
+            n.rx += n.vrx;
+            n.ry += n.vry;
+
+            const settled =
+              Math.abs(n.x) < 0.02 &&
+              Math.abs(n.y) < 0.02 &&
+              Math.abs(n.sx - 1) < 0.0005 &&
+              Math.abs(n.sy - 1) < 0.0005 &&
+              Math.abs(n.rot) < 0.02 &&
+              Math.abs(n.skew) < 0.02 &&
+              Math.abs(n.rx) < 0.02 &&
+              Math.abs(n.ry) < 0.02 &&
+              Math.abs(n.vx) < 0.02 &&
+              Math.abs(n.vy) < 0.02;
+
+            if (!settled) {
+              anyMoving = true;
+              n.dirty = true;
+              if (n.kind === "block") {
+                n.el.style.transform =
+                  "perspective(900px) translate3d(" +
+                  n.x.toFixed(2) + "px, " +
+                  n.y.toFixed(2) + "px, 0) scale(" +
+                  n.sx.toFixed(4) + ", " + n.sy.toFixed(4) + ") rotateX(" +
+                  n.rx.toFixed(2) + "deg) rotateY(" +
+                  n.ry.toFixed(2) + "deg)";
+              } else {
+                n.el.style.transform =
+                  "translate3d(" +
+                  n.x.toFixed(2) + "px, " +
+                  n.y.toFixed(2) + "px, 0) scale(" +
+                  n.sx.toFixed(4) + ", " + n.sy.toFixed(4) + ") rotate(" +
+                  n.rot.toFixed(2) + "deg) skewY(" +
+                  n.skew.toFixed(2) + "deg)";
+              }
+            } else if (n.dirty) {
+              // Очищаем transform в покое, чтобы шрифты оставались идеально резкими
+              n.x = 0; n.y = 0; n.sx = 1; n.sy = 1;
+              n.rot = 0; n.skew = 0; n.rx = 0; n.ry = 0;
+              n.vx = 0; n.vy = 0; n.vsx = 0; n.vsy = 0;
+              n.vrot = 0; n.vskew = 0; n.vrx = 0; n.vry = 0;
+              n.el.style.transform = "";
+              n.dirty = false;
+            }
+          }
+
+          if (anyMoving) {
+            rafId = requestAnimationFrame(tick);
+          } else {
+            rafId = null;
+          }
+        }
+
+        // Отслеживание прокрутки (колёсико, трекпад, свайп, ползунок)
+        window.addEventListener(
+          "scroll",
+          () => {
+            const currentY = window.scrollY;
+            const delta = currentY - lastScrollY;
+            lastScrollY = currentY;
+            if (Math.abs(delta) < 0.2) return;
+
+            scrollVel = Math.max(-70, Math.min(70, scrollVel * 0.45 + delta * 0.85));
+            startLoop();
+          },
+          { passive: true }
+        );
+
+        window.addEventListener("resize", cacheNodeCenters, { passive: true });
+        window.addEventListener("load", cacheNodeCenters, { passive: true });
+        cacheNodeCenters();
+
+        window.addEventListener(
+          "pointerdown",
+          (event) => {
+            if (event.button !== 0 && event.pointerType === "mouse") return;
+            if (event.target.closest("input, textarea")) return;
+            if (window.getSelection && window.getSelection().toString().length > 0) return;
+
+            pointerX = event.clientX;
+            pointerY = event.clientY;
+            isPressed = true;
+            cacheNodeCenters();
+            startLoop();
+          },
+          { passive: true }
+        );
+
+        window.addEventListener(
+          "pointermove",
+          (event) => {
+            if (!isPressed) return;
+            pointerX = event.clientX;
+            pointerY = event.clientY;
+          },
+          { passive: true }
+        );
+
+        function releasePress() {
+          if (!isPressed) return;
+          isPressed = false;
+          triggerRipple(pointerX, pointerY);
+          startLoop();
+        }
+
+        window.addEventListener("pointerup", releasePress, { passive: true });
+        window.addEventListener("pointercancel", releasePress, { passive: true });
+      })();
+    })();
+  </script>
+</body>
+</html>
