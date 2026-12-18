@@ -1,0 +1,2168 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Мера — исследовательская лаборатория искусственного интеллекта. Модели для ясного анализа текстов, кода и инженерных решений." />
+  <title>Мера — Ясное мышление в масштабе задачи</title>
+
+  <!-- Подключение шрифтов Source Serif 4 и Inter с поддержкой кириллицы -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;1,8..60,400&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ---------------- Дизайн-токены ---------------- */
+    :root {
+      --bg-page: #ffffff;
+      --bg-subtle: #f6f6f6;
+      --bg-track: #ececec;
+
+      --text-primary: #0a0a0a;
+      --text-secondary: #666666;
+      --text-muted: #8a8a8a;
+
+      --border-line: #e5e5e5;
+      --border-strong: #d4d4d4;
+
+      --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+      /* Параметры оптического Liquid Glass */
+      --glass-bg: rgba(255, 255, 255, 0.50);
+      --glass-bg-strong: rgba(255, 255, 255, 0.68);
+      --glass-border: rgba(255, 255, 255, 0.80);
+      --glass-shadow:
+        inset 0 1px 1.5px rgba(255, 255, 255, 0.96),
+        inset 0 -1px 1px rgba(0, 0, 0, 0.08),
+        0 12px 32px rgba(0, 0, 0, 0.07),
+        0 2px 6px rgba(0, 0, 0, 0.04);
+
+      --container-max: 1120px;
+      --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+    }
+
+    /* ---------------- Базовый сброс ---------------- */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.65;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button,
+    input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--text-primary);
+      outline-offset: 3px;
+      border-radius: 6px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--container-max);
+      margin-inline: auto;
+      padding-inline: 24px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* ---------------- Общий класс Liquid Glass ---------------- */
+    .liquid-glass {
+      position: relative;
+      background: var(--glass-bg);
+      backdrop-filter: blur(24px) saturate(165%);
+      -webkit-backdrop-filter: blur(24px) saturate(165%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+      overflow: hidden;
+    }
+
+    /* Живой чисто-белый световой блик, следующий за курсором */
+    .liquid-glass::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(
+        260px circle at var(--mx, 50%) var(--my, 50%),
+        rgba(255, 255, 255, 0.72) 0%,
+        rgba(255, 255, 255, 0.18) 42%,
+        rgba(255, 255, 255, 0) 72%
+      );
+      transition: opacity 0.28s ease;
+      z-index: 0;
+    }
+
+    .liquid-glass:hover::before,
+    .liquid-glass:focus-within::before {
+      opacity: 1;
+    }
+
+    .liquid-glass > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ---------------- 1. Плавающая капсула навигации ---------------- */
+    .nav-shell {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 32px);
+      max-width: 760px;
+      z-index: 100;
+    }
+
+    .nav-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 8px 8px 8px 18px;
+      border-radius: 999px;
+      transition: background-color 0.25s ease, transform 0.25s var(--ease-editorial);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 600;
+      font-size: 0.96rem;
+      letter-spacing: -0.02em;
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      width: 20px;
+      height: 20px;
+      display: block;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      list-style: none;
+    }
+
+    .nav-link {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      transition: color 0.2s ease;
+    }
+
+    .nav-link:hover {
+      color: var(--text-primary);
+    }
+
+    .nav-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 36px;
+      padding-inline: 18px;
+      border-radius: 999px;
+      background-color: var(--text-primary);
+      color: #ffffff;
+      font-size: 0.86rem;
+      font-weight: 500;
+      flex-shrink: 0;
+      transition: background-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .nav-cta:hover {
+      background-color: #262626;
+    }
+
+    .nav-cta:active {
+      transform: scale(0.98);
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-primary);
+      transition: background-color 0.2s ease;
+    }
+
+    .mobile-menu-btn:hover {
+      background-color: rgba(10, 10, 10, 0.06);
+    }
+
+    .mobile-dropdown {
+      display: none;
+      margin-top: 10px;
+      border-radius: 24px;
+      padding: 16px 20px 20px;
+      background: var(--glass-bg-strong);
+    }
+
+    .mobile-dropdown.open {
+      display: block;
+    }
+
+    .mobile-dropdown-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .mobile-dropdown-link {
+      display: block;
+      font-size: 0.98rem;
+      color: var(--text-primary);
+      padding-block: 4px;
+    }
+
+    /* ---------------- 2. Hero-секция ---------------- */
+    .hero {
+      padding-top: 148px;
+      padding-bottom: 112px;
+      text-align: center;
+    }
+
+    .hero-inner {
+      max-width: 780px;
+      margin-inline: auto;
+    }
+
+    .hero-title {
+      font-family: var(--font-serif);
+      font-weight: 400;
+      font-size: clamp(2.5rem, 5.6vw, 4.35rem);
+      line-height: 1.07;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      max-width: 15ch;
+      margin-inline: auto;
+      margin-bottom: 22px;
+    }
+
+    .hero-subtitle {
+      font-size: clamp(1rem, 1.5vw, 1.125rem);
+      color: var(--text-secondary);
+      max-width: 54ch;
+      margin-inline: auto;
+      margin-bottom: 44px;
+      line-height: 1.6;
+    }
+
+    /* Сцена для оптической SVG-абстракции и стеклянного поля ввода */
+    .hero-glass-stage {
+      position: relative;
+      max-width: 720px;
+      margin-inline: auto;
+      padding: 46px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hero-optical-bg {
+      position: absolute;
+      inset: -14px -24px;
+      width: calc(100% + 48px);
+      height: calc(100% + 28px);
+      pointer-events: none;
+      z-index: 0;
+      overflow: visible;
+    }
+
+    /* Главное поле ввода Liquid Glass */
+    .hero-input-shell {
+      width: 100%;
+      max-width: 680px;
+      border-radius: 28px;
+      padding: 10px 10px 10px 22px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      z-index: 2;
+      transition: transform 0.25s var(--ease-editorial), border-color 0.25s ease;
+    }
+
+    .hero-input-shell:focus-within {
+      transform: translateY(-1px);
+      border-color: rgba(255, 255, 255, 0.96);
+    }
+
+    .hero-input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      font-size: 1rem;
+      line-height: 1.5;
+      color: var(--text-primary);
+      padding-block: 8px;
+    }
+
+    .hero-input::placeholder {
+      color: #595959;
+    }
+
+    .hero-input:focus {
+      outline: none;
+    }
+
+    .hero-submit {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background-color: var(--text-primary);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .hero-submit:hover {
+      background-color: #262626;
+    }
+
+    .hero-submit:active {
+      transform: scale(0.95);
+    }
+
+    /* Подсказки под полем ввода */
+    .prompt-suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      max-width: 680px;
+      margin: 20px auto 0;
+    }
+
+    .suggestion-btn {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-line);
+      border-radius: 999px;
+      padding: 8px 14px;
+      transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+      text-align: left;
+    }
+
+    .suggestion-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+      background-color: #efefef;
+    }
+
+    /* Блок редакционного ответа модели */
+    .answer-panel {
+      max-width: 680px;
+      margin: 28px auto 0;
+      text-align: left;
+      border-top: 1px solid var(--border-line);
+      border-bottom: 1px solid var(--border-line);
+      padding-block: 24px;
+      display: none;
+    }
+
+    .answer-panel.visible {
+      display: block;
+      animation: fadeSlideIn 0.35s var(--ease-editorial);
+    }
+
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .answer-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 12px;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    .answer-query {
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .answer-clear {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      flex-shrink: 0;
+    }
+
+    .answer-clear:hover {
+      color: var(--text-primary);
+    }
+
+    .answer-body {
+      font-size: 0.98rem;
+      line-height: 1.72;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      max-width: 66ch;
+    }
+
+    .typing-caret {
+      display: inline-block;
+      width: 2px;
+      height: 1.05em;
+      background-color: var(--text-primary);
+      vertical-align: -0.16em;
+      margin-left: 2px;
+      animation: caretBlink 0.9s steps(2, start) infinite;
+    }
+
+    @keyframes caretBlink {
+      to {
+        opacity: 0;
+      }
+    }
+
+    /* ---------------- Общие ритмы секций ---------------- */
+    .section {
+      padding-block: 136px;
+    }
+
+    .section-title {
+      font-family: var(--font-serif);
+      font-weight: 400;
+      font-size: clamp(2rem, 3.6vw, 2.85rem);
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+    }
+
+    /* ---------------- 3. Секция «Философия» ---------------- */
+    .philosophy-section {
+      padding-block: 128px;
+      border-top: 1px solid var(--border-line);
+      border-bottom: 1px solid var(--border-line);
+    }
+
+    .philosophy-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 64px;
+      align-items: start;
+    }
+
+    .philosophy-statement {
+      font-family: var(--font-serif);
+      font-weight: 400;
+      font-size: clamp(1.85rem, 3.2vw, 2.65rem);
+      line-height: 1.16;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      max-width: 19ch;
+    }
+
+    .philosophy-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      font-size: 1.02rem;
+      line-height: 1.72;
+      color: var(--text-secondary);
+      max-width: 62ch;
+      padding-top: 6px;
+    }
+
+    .philosophy-copy p:first-child {
+      color: var(--text-primary);
+    }
+
+    /* ---------------- 4. Секция «Исследования и сценарии» ---------------- */
+    .research-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 48px;
+    }
+
+    .research-lead {
+      font-size: 1rem;
+      color: var(--text-secondary);
+      max-width: 44ch;
+    }
+
+    .research-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 32px;
+    }
+
+    .research-card {
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+    }
+
+    .research-figure {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 18px;
+      border: 1px solid var(--border-line);
+      transition: transform 0.35s var(--ease-editorial);
+    }
+
+    .research-card:hover .research-figure {
+      transform: translateY(-2px);
+    }
+
+    .research-figure svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .research-date {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .research-title {
+      font-family: var(--font-serif);
+      font-weight: 500;
+      font-size: 1.32rem;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      margin-bottom: 12px;
+    }
+
+    .research-link {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-primary);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      text-decoration-color: var(--border-strong);
+      transition: text-decoration-color 0.2s ease;
+      align-self: flex-start;
+    }
+
+    .research-card:hover .research-link {
+      text-decoration-color: var(--text-primary);
+    }
+
+    /* ---------------- 5. Секция «Модели» ---------------- */
+    .models-section {
+      padding-block: 136px;
+      border-top: 1px solid var(--border-line);
+    }
+
+    .models-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 28px;
+      margin-bottom: 36px;
+    }
+
+    /* Стеклянный сегментный переключатель (Liquid Glass элемент #3) */
+    .segmented-track {
+      position: relative;
+      display: inline-grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      padding: 4px;
+      border-radius: 999px;
+      background-color: var(--bg-track);
+      background-image: radial-gradient(circle at 20% 50%, rgba(0, 0, 0, 0.06) 0%, transparent 45%),
+                        radial-gradient(circle at 80% 50%, rgba(0, 0, 0, 0.05) 0%, transparent 45%);
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      min-width: 312px;
+    }
+
+    .segmented-lens {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 0;
+      border-radius: 999px;
+      pointer-events: none;
+      transition: transform 0.42s var(--ease-spring), width 0.35s var(--ease-editorial);
+      z-index: 1;
+    }
+
+    .segmented-btn {
+      position: relative;
+      z-index: 2;
+      padding: 9px 18px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      border-radius: 999px;
+      transition: color 0.2s ease;
+      white-space: nowrap;
+      text-align: center;
+    }
+
+    .segmented-btn[aria-selected="true"] {
+      color: var(--text-primary);
+    }
+
+    .model-summary {
+      font-size: 1.04rem;
+      color: var(--text-secondary);
+      max-width: 64ch;
+      margin-bottom: 40px;
+      min-height: 3.3em;
+    }
+
+    .model-summary strong {
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    /* Чистая таблица на тонких горизонтальных линиях */
+    .models-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .models-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      min-width: 620px;
+    }
+
+    .models-table th {
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-line);
+    }
+
+    .models-table th:first-child,
+    .models-table td:first-child {
+      padding-left: 16px;
+    }
+
+    .models-table tbody tr {
+      border-bottom: 1px solid var(--border-line);
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+    }
+
+    .models-table tbody tr:hover {
+      background-color: #fafafa;
+    }
+
+    .models-table tbody tr.is-active {
+      background-color: var(--bg-subtle);
+    }
+
+    .models-table td {
+      padding: 22px 16px;
+      font-size: 0.94rem;
+      color: var(--text-secondary);
+      vertical-align: middle;
+    }
+
+    .model-name-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .model-marker {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: transparent;
+      border: 1px solid var(--border-strong);
+      flex-shrink: 0;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .models-table tbody tr.is-active .model-marker {
+      background-color: var(--text-primary);
+      border-color: var(--text-primary);
+    }
+
+    /* ---------------- 6. FAQ и Подвал ---------------- */
+    .faq-section {
+      padding-block: 128px;
+      border-top: 1px solid var(--border-line);
+    }
+
+    .faq-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
+      gap: 56px;
+      align-items: start;
+    }
+
+    .faq-intro {
+      font-size: 0.98rem;
+      color: var(--text-secondary);
+      margin-top: 14px;
+      max-width: 36ch;
+    }
+
+    .faq-list {
+      border-top: 1px solid var(--border-line);
+    }
+
+    .faq-item {
+      border-bottom: 1px solid var(--border-line);
+    }
+
+    .faq-trigger {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding-block: 22px;
+      text-align: left;
+      font-size: 1.02rem;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .faq-plus {
+      width: 18px;
+      height: 18px;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .faq-plus::before,
+    .faq-plus::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      background-color: var(--text-secondary);
+      transform: translate(-50%, -50%);
+      transition: transform 0.25s var(--ease-editorial), opacity 0.25s ease;
+    }
+
+    .faq-plus::before {
+      width: 12px;
+      height: 1.5px;
+    }
+
+    .faq-plus::after {
+      width: 1.5px;
+      height: 12px;
+    }
+
+    .faq-trigger[aria-expanded="true"] .faq-plus::after {
+      transform: translate(-50%, -50%) rotate(90deg);
+      opacity: 0;
+    }
+
+    .faq-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.32s var(--ease-editorial);
+    }
+
+    .faq-panel.open {
+      grid-template-rows: 1fr;
+    }
+
+    .faq-panel-inner {
+      overflow: hidden;
+    }
+
+    .faq-answer {
+      padding-bottom: 22px;
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      line-height: 1.7;
+      max-width: 62ch;
+    }
+
+    /* Просторный подвал */
+    .site-footer {
+      border-top: 1px solid var(--border-line);
+      padding-top: 84px;
+      padding-bottom: 56px;
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 0.7fr));
+      gap: 40px;
+      padding-bottom: 64px;
+      border-bottom: 1px solid var(--border-line);
+    }
+
+    .footer-wordmark {
+      font-family: var(--font-serif);
+      font-size: 2.25rem;
+      font-weight: 400;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      margin-bottom: 14px;
+    }
+
+    .footer-tagline {
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      max-width: 30ch;
+    }
+
+    .footer-col-title {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 14px;
+    }
+
+    .footer-col-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+
+    .footer-col-list a:hover {
+      color: var(--text-primary);
+    }
+
+    .footer-bottom {
+      padding-top: 28px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    /* ---------------- Модальное окно исследовательской заметки ---------------- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(10, 10, 10, 0.36);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 600px;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-line);
+      border-radius: 16px;
+      padding: 32px;
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+
+    .modal-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .modal-date {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      font-family: var(--font-serif);
+      font-weight: 400;
+      font-size: 1.75rem;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+    }
+
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid var(--border-line);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .modal-close:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .modal-body {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      font-size: 0.98rem;
+      line-height: 1.72;
+      color: var(--text-secondary);
+    }
+
+    .modal-body p:first-child {
+      color: var(--text-primary);
+    }
+
+    /* ---------------- Упругая мембрана и гравитационная вмятина ---------------- */
+    .elastic-char,
+    .elastic-word {
+      display: inline-block;
+      transform-origin: center center;
+    }
+
+    .gravity-dimple {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 240px;
+      height: 240px;
+      margin-left: -120px;
+      margin-top: -120px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 90;
+      opacity: 0;
+      background: radial-gradient(
+        circle at center,
+        rgba(10, 10, 10, 0.09) 0%,
+        rgba(10, 10, 10, 0.04) 36%,
+        rgba(10, 10, 10, 0) 70%
+      );
+      box-shadow: inset 0 0 28px rgba(10, 10, 10, 0.045);
+      will-change: transform, opacity;
+    }
+
+    .gravity-ripple {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 140px;
+      height: 140px;
+      margin-left: -70px;
+      margin-top: -70px;
+      border-radius: 50%;
+      border: 1px solid rgba(10, 10, 10, 0.14);
+      pointer-events: none;
+      z-index: 90;
+      opacity: 0;
+      transform: translate3d(-9999px, -9999px, 0) scale(0.4);
+      will-change: transform, opacity;
+    }
+
+    .gravity-ripple.active {
+      animation: einsteinRipple 0.62s var(--ease-editorial) forwards;
+    }
+
+    @keyframes einsteinRipple {
+      0% {
+        opacity: 0.55;
+        transform: translate3d(var(--rx), var(--ry), 0) scale(0.35);
+      }
+      100% {
+        opacity: 0;
+        transform: translate3d(var(--rx), var(--ry), 0) scale(2.15);
+      }
+    }
+
+    /* ---------------- Поддержка prefers-reduced-motion ---------------- */
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+
+      .gravity-dimple,
+      .gravity-ripple {
+        display: none;
+      }
+    }
+
+    /* ---------------- Адаптивность ---------------- */
+    @media (max-width: 960px) {
+      .philosophy-grid,
+      .faq-grid {
+        grid-template-columns: 1fr;
+        gap: 32px;
+      }
+
+      .research-grid {
+        grid-template-columns: 1fr;
+        gap: 44px;
+      }
+
+      .research-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .footer-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 768px) {
+      .nav-links,
+      .nav-cta {
+        display: none;
+      }
+
+      .mobile-menu-btn {
+        display: inline-flex;
+      }
+
+      .nav-pill {
+        padding: 8px 10px 8px 18px;
+      }
+
+      .hero {
+        padding-top: 120px;
+        padding-bottom: 84px;
+      }
+
+      .section,
+      .philosophy-section,
+      .models-section,
+      .faq-section {
+        padding-block: 84px;
+      }
+
+      .hero-glass-stage {
+        padding: 32px 4px;
+      }
+
+      .hero-input-shell {
+        padding: 8px 8px 8px 16px;
+      }
+
+      .segmented-track {
+        width: 100%;
+        min-width: 0;
+      }
+
+      .segmented-btn {
+        padding: 9px 10px;
+        font-size: 0.84rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .container {
+        padding-inline: 18px;
+      }
+
+      .footer-grid {
+        grid-template-columns: 1fr;
+        gap: 28px;
+      }
+
+      .modal-dialog {
+        padding: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 1. Плавающая капсула навигации (Liquid Glass элемент #1) -->
+  <header class="nav-shell">
+    <div class="nav-pill liquid-glass" data-glass>
+      <a href="#" class="brand" aria-label="Мера — на главную">
+        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5" stroke="#0A0A0A" stroke-width="1.5" />
+          <line x1="12" y1="2.5" x2="12" y2="21.5" stroke="#0A0A0A" stroke-width="1.3" />
+          <circle cx="12" cy="12" r="3" fill="#0A0A0A" />
+        </svg>
+        <span>Мера</span>
+      </a>
+
+      <nav aria-label="Основная навигация">
+        <ul class="nav-links">
+          <li><a class="nav-link" href="#philosophy">Философия</a></li>
+          <li><a class="nav-link" href="#research">Исследования</a></li>
+          <li><a class="nav-link" href="#models">Модели</a></li>
+          <li><a class="nav-link" href="#faq">Вопросы</a></li>
+        </ul>
+      </nav>
+
+      <a href="#try" class="nav-cta">Попробовать</a>
+
+      <button
+        type="button"
+        class="mobile-menu-btn"
+        id="mobileMenuBtn"
+        aria-expanded="false"
+        aria-controls="mobileDropdown"
+        aria-label="Открыть меню"
+      >
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <line x1="2.5" y1="6" x2="15.5" y2="6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          <line x1="2.5" y1="12" x2="15.5" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Выпадающее стеклянное меню для мобильных -->
+    <div class="mobile-dropdown liquid-glass" id="mobileDropdown" aria-hidden="true" data-glass>
+      <ul class="mobile-dropdown-list">
+        <li><a class="mobile-dropdown-link" href="#philosophy">Философия</a></li>
+        <li><a class="mobile-dropdown-link" href="#research">Исследования</a></li>
+        <li><a class="mobile-dropdown-link" href="#models">Модели</a></li>
+        <li><a class="mobile-dropdown-link" href="#faq">Вопросы</a></li>
+      </ul>
+      <a href="#try" class="nav-cta" style="display: inline-flex; width: 100%;">Попробовать</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- 2. Hero-секция -->
+    <section class="hero" id="try">
+      <div class="container hero-inner">
+        <h1 class="hero-title">Ясное мышление в масштабе задачи</h1>
+        <p class="hero-subtitle">
+          Мера помогает разбирать сложные тексты, код и инженерные решения без лишнего шума и выдуманных фактов.
+        </p>
+
+        <!-- Сцена с оптической монохромной SVG-абстракцией под стеклянным полем -->
+        <div class="hero-glass-stage">
+          <svg class="hero-optical-bg" viewBox="0 0 760 220" fill="none" aria-hidden="true">
+            <defs>
+              <filter id="softInk" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="22" />
+              </filter>
+            </defs>
+            <!-- Мягкие графитовые объёмы для преломления сквозь Liquid Glass -->
+            <ellipse cx="220" cy="112" rx="150" ry="62" fill="#0A0A0A" fill-opacity="0.14" filter="url(#softInk)" />
+            <ellipse cx="520" cy="108" rx="165" ry="56" fill="#0A0A0A" fill-opacity="0.11" filter="url(#softInk)" />
+            <circle cx="380" cy="110" r="76" fill="#0A0A0A" fill-opacity="0.08" filter="url(#softInk)" />
+
+            <!-- Тонкие оптические дуги и концентрические линзы -->
+            <circle cx="380" cy="110" r="98" stroke="#0A0A0A" stroke-opacity="0.18" stroke-width="1" />
+            <circle cx="380" cy="110" r="144" stroke="#0A0A0A" stroke-opacity="0.10" stroke-width="1" />
+            <path d="M52 154 C190 44, 570 44, 708 154" stroke="#0A0A0A" stroke-opacity="0.22" stroke-width="1.2" />
+            <path d="M90 68 C250 176, 510 176, 670 68" stroke="#0A0A0A" stroke-opacity="0.16" stroke-width="1" />
+          </svg>
+
+          <!-- Главное поле ввода (Liquid Glass элемент #2) -->
+          <form class="hero-input-shell liquid-glass" id="heroForm" data-glass>
+            <label for="heroInput" class="sr-only">Введите ваш запрос для модели Мера</label>
+            <input
+              type="text"
+              id="heroInput"
+              class="hero-input"
+              placeholder="Спросите Меру о документе, архитектуре или задаче..."
+              autocomplete="off"
+            />
+            <button type="submit" class="hero-submit" aria-label="Отправить запрос">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                <path d="M9 14V4M9 4L4.8 8.2M9 4L13.2 8.2" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </form>
+        </div>
+
+        <!-- Кликабельные подсказки -->
+        <div class="prompt-suggestions" aria-label="Примеры запросов">
+          <button type="button" class="suggestion-btn" data-prompt="contract">Сократи технический договор до главных рисков</button>
+          <button type="button" class="suggestion-btn" data-prompt="consensus">Объясни разницу между консенсусом Raft и Paxos</button>
+          <button type="button" class="suggestion-btn" data-prompt="architecture">Проверь архитектуру сервиса на узкие места</button>
+          <button type="button" class="suggestion-btn" data-prompt="article">Помоги выстроить структуру исследовательской статьи</button>
+        </div>
+
+        <!-- Редакционный блок ответа -->
+        <div class="answer-panel" id="answerPanel" aria-live="polite">
+          <div class="answer-meta">
+            <span class="answer-query" id="answerQuery"></span>
+            <button type="button" class="answer-clear" id="answerClear">Очистить</button>
+          </div>
+          <div class="answer-body" id="answerBody"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Секция «Философия» -->
+    <section class="philosophy-section" id="philosophy">
+      <div class="container philosophy-grid">
+        <h2 class="philosophy-statement">
+          Мы проектируем модели, которые умеют сомневаться и объяснять ход мысли
+        </h2>
+        <div class="philosophy-copy">
+          <p>
+            Большинство языковых систем стремятся дать уверенный ответ любой ценой. В инженерной, научной и юридической работе такая уверенность опасна: одна незаметная неточность обесценивает весь разбор.
+          </p>
+          <p>
+            В лаборатории «Мера» мы обучаем модели отделять подтверждённые факты от предположений, ссылаться на исходный контекст и прямо сообщать, когда данных недостаточно. Результат — спокойный инструмент, который бережёт ваше внимание и не требует перепроверять каждое предложение с нуля.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Секция «Исследования и сценарии» -->
+    <section class="section" id="research">
+      <div class="container">
+        <div class="research-header">
+          <h2 class="section-title">Исследования и сценарии</h2>
+          <p class="research-lead">
+            Публикации лаборатории о калибровке уверенности, работе с длинным контекстом и проверке сложных рассуждений.
+          </p>
+        </div>
+
+        <div class="research-grid">
+          <!-- Карточка 1 -->
+          <article class="research-card" data-note="calibration" tabindex="0" role="button" aria-label="Читать заметку: Отказ от догадок при неполных исходных данных">
+            <div class="research-figure">
+              <svg viewBox="0 0 400 300" fill="none" aria-hidden="true">
+                <rect width="400" height="300" fill="#F5F5F5" />
+                <circle cx="200" cy="150" r="96" stroke="#0A0A0A" stroke-width="1.2" />
+                <circle cx="200" cy="150" r="64" stroke="#0A0A0A" stroke-width="1.2" stroke-opacity="0.55" />
+                <circle cx="200" cy="150" r="32" fill="#0A0A0A" />
+                <line x1="60" y1="150" x2="340" y2="150" stroke="#0A0A0A" stroke-width="1" stroke-opacity="0.3" />
+                <line x1="200" y1="30" x2="200" y2="270" stroke="#0A0A0A" stroke-width="1" stroke-opacity="0.3" />
+              </svg>
+            </div>
+            <time class="research-date" datetime="2026-12-12">12 декабря 2026</time>
+            <h3 class="research-title">Отказ от догадок при неполных исходных данных</h3>
+            <span class="research-link">Читать заметку</span>
+          </article>
+
+          <!-- Карточка 2 -->
+          <article class="research-card" data-note="context" tabindex="0" role="button" aria-label="Читать заметку: Устойчивость внимания на документах объёмом до 200 тысяч слов">
+            <div class="research-figure">
+              <svg viewBox="0 0 400 300" fill="none" aria-hidden="true">
+                <rect width="400" height="300" fill="#0E0E0E" />
+                <rect x="64" y="54" width="272" height="192" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1" />
+                <line x1="64" y1="92" x2="336" y2="92" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1.2" />
+                <line x1="64" y1="130" x2="290" y2="130" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="1.2" />
+                <line x1="64" y1="168" x2="336" y2="168" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.2" />
+                <line x1="64" y1="206" x2="240" y2="206" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1.2" />
+                <circle cx="290" cy="130" r="5" fill="#FFFFFF" />
+              </svg>
+            </div>
+            <time class="research-date" datetime="2026-11-28">28 ноября 2026</time>
+            <h3 class="research-title">Устойчивость внимания на документах до 200 тысяч слов</h3>
+            <span class="research-link">Читать заметку</span>
+          </article>
+
+          <!-- Карточка 3 -->
+          <article class="research-card" data-note="verification" tabindex="0" role="button" aria-label="Читать заметку: Пошаговая проверка инженерных спецификаций и кода">
+            <div class="research-figure">
+              <svg viewBox="0 0 400 300" fill="none" aria-hidden="true">
+                <rect width="400" height="300" fill="#F5F5F5" />
+                <path d="M70 225 C140 85, 260 85, 330 225" stroke="#0A0A0A" stroke-width="1.4" />
+                <path d="M105 225 C160 120, 240 120, 295 225" stroke="#0A0A0A" stroke-opacity="0.55" stroke-width="1.2" />
+                <path d="M140 225 C175 155, 225 155, 260 225" stroke="#0A0A0A" stroke-opacity="0.3" stroke-width="1.2" />
+                <line x1="56" y1="225" x2="344" y2="225" stroke="#0A0A0A" stroke-width="1.2" />
+                <circle cx="200" cy="120" r="6" fill="#0A0A0A" />
+              </svg>
+            </div>
+            <time class="research-date" datetime="2026-11-14">14 ноября 2026</time>
+            <h3 class="research-title">Пошаговая проверка инженерных спецификаций и кода</h3>
+            <span class="research-link">Читать заметку</span>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Секция «Модели» -->
+    <section class="models-section" id="models">
+      <div class="container">
+        <div class="models-top">
+          <h2 class="section-title">Модели</h2>
+
+          <!-- Стеклянный сегментный переключатель (Liquid Glass элемент #3) -->
+          <div class="segmented-track" role="tablist" aria-label="Выбор версии модели" id="modelSwitcher">
+            <div class="segmented-lens liquid-glass" id="segmentedLens" aria-hidden="true" data-glass></div>
+            <button type="button" class="segmented-btn" role="tab" aria-selected="false" data-model="fast">Быстрая</button>
+            <button type="button" class="segmented-btn" role="tab" aria-selected="true" data-model="core">Основная</button>
+            <button type="button" class="segmented-btn" role="tab" aria-selected="false" data-model="deep">Глубокая</button>
+          </div>
+        </div>
+
+        <p class="model-summary" id="modelSummary"></p>
+
+        <div class="models-table-wrap">
+          <table class="models-table">
+            <thead>
+              <tr>
+                <th scope="col">Модель</th>
+                <th scope="col">Назначение</th>
+                <th scope="col">Контекст</th>
+                <th scope="col">Скорость отклика</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-model="fast" tabindex="0">
+                <td>
+                  <span class="model-name-cell">
+                    <span class="model-marker" aria-hidden="true"></span>
+                    <span>Мера Лёгкая</span>
+                  </span>
+                </td>
+                <td>Классификация, краткие сводки, потоковая обработка обращений</td>
+                <td>64 000 токенов</td>
+                <td>0,14 с</td>
+              </tr>
+              <tr data-model="core" class="is-active" tabindex="0">
+                <td>
+                  <span class="model-name-cell">
+                    <span class="model-marker" aria-hidden="true"></span>
+                    <span>Мера Основная</span>
+                  </span>
+                </td>
+                <td>Анализ документов, разработка кода, редактура и поиск противоречий</td>
+                <td>256 000 токенов</td>
+                <td>0,28 с</td>
+              </tr>
+              <tr data-model="deep" tabindex="0">
+                <td>
+                  <span class="model-name-cell">
+                    <span class="model-marker" aria-hidden="true"></span>
+                    <span>Мера Глубокая</span>
+                  </span>
+                </td>
+                <td>Многошаговые доказательства, аудит архитектуры и научный синтез</td>
+                <td>256 000 токенов</td>
+                <td>0,65 с</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Секция «Частые вопросы» -->
+    <section class="faq-section" id="faq">
+      <div class="container faq-grid">
+        <div>
+          <h2 class="section-title">Частые вопросы</h2>
+          <p class="faq-intro">
+            Основные сведения о приватности, работе с большими документами и подключении моделей.
+          </p>
+        </div>
+
+        <div class="faq-list">
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="true" aria-controls="faq-panel-1">
+              <span>Используются ли мои запросы для обучения новых версий модели?</span>
+              <span class="faq-plus" aria-hidden="true"></span>
+            </button>
+            <div class="faq-panel open" id="faq-panel-1">
+              <div class="faq-panel-inner">
+                <p class="faq-answer">
+                  Нет. Все обращения через программный интерфейс и корпоративные рабочие пространства обрабатываются без сохранения для дообучения. Текст удаляется из оперативной памяти сразу после формирования ответа.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-2">
+              <span>Какой объём текста можно передать за один запрос?</span>
+              <span class="faq-plus" aria-hidden="true"></span>
+            </button>
+            <div class="faq-panel" id="faq-panel-2">
+              <div class="faq-panel-inner">
+                <p class="faq-answer">
+                  Основная и Глубокая версии принимают до 256 000 токенов — это сопоставимо с книгой на 500 страниц или полным пакетом проектной документации и исходного кода.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-3">
+              <span>Можно ли развернуть Меру на собственных серверах организации?</span>
+              <span class="faq-plus" aria-hidden="true"></span>
+            </button>
+            <div class="faq-panel" id="faq-panel-3">
+              <div class="faq-panel-inner">
+                <p class="faq-answer">
+                  Да. Для компаний с повышенными требованиями к безопасности мы предоставляем изолированный контейнерный образ, который работает внутри закрытого контура без выхода во внешнюю сеть.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-4">
+              <span>Как устроен доступ через программный интерфейс?</span>
+              <span class="faq-plus" aria-hidden="true"></span>
+            </button>
+            <div class="faq-panel" id="faq-panel-4">
+              <div class="faq-panel-inner">
+                <p class="faq-answer">
+                  Интерфейс поддерживает стандартный формат обмена сообщениями по протоколу HTTPS и потоковую передачу ответа. Перенос существующих интеграций обычно занимает несколько минут.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Подвал -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="footer-wordmark">Мера</div>
+          <p class="footer-tagline">
+            Исследовательская лаборатория точных и объяснимых языковых моделей.
+          </p>
+        </div>
+
+        <div>
+          <h3 class="footer-col-title">Продукт</h3>
+          <ul class="footer-col-list">
+            <li><a href="#try">Попробовать</a></li>
+            <li><a href="#models">Линейка моделей</a></li>
+            <li><a href="#faq">Частые вопросы</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="footer-col-title">Исследования</h3>
+          <ul class="footer-col-list">
+            <li><a href="#research">Публикации</a></li>
+            <li><a href="#philosophy">Принципы безопасности</a></li>
+            <li><a href="#models">Оценка точности</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="footer-col-title">Лаборатория</h3>
+          <ul class="footer-col-list">
+            <li><a href="#philosophy">О нас</a></li>
+            <li><a href="#faq">Локальное развёртывание</a></li>
+            <li><a href="#try">Связаться с командой</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 Лаборатория «Мера». Все права защищены.</span>
+        <span>Политика приватности · Условия использования</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Модальное окно исследовательской заметки -->
+  <div class="modal-backdrop" id="noteModal" role="dialog" aria-modal="true" aria-labelledby="noteModalTitle" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-top">
+        <div>
+          <div class="modal-date" id="noteModalDate"></div>
+          <h3 class="modal-title" id="noteModalTitle"></h3>
+        </div>
+        <button type="button" class="modal-close" id="noteModalClose" aria-label="Закрыть заметку">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+            <line x1="2" y1="2" x2="12" y2="12" />
+            <line x1="12" y1="2" x2="2" y2="12" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body" id="noteModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Оптическая вмятина и волна при нажатии на экран -->
+  <div class="gravity-dimple" id="gravityDimple" aria-hidden="true"></div>
+  <div class="gravity-ripple" id="gravityRipple" aria-hidden="true"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* -------- 1. Живой световой блик на элементах Liquid Glass -------- */
+      document.querySelectorAll("[data-glass]").forEach((el) => {
+        el.addEventListener("pointermove", (event) => {
+          const rect = el.getBoundingClientRect();
+          const x = event.clientX - rect.left;
+          const y = event.clientY - rect.top;
+          el.style.setProperty("--mx", x + "px");
+          el.style.setProperty("--my", y + "px");
+        });
+      });
+
+      /* -------- 2. Мобильное меню в стеклянной капсуле -------- */
+      const mobileMenuBtn = document.getElementById("mobileMenuBtn");
+      const mobileDropdown = document.getElementById("mobileDropdown");
+
+      function setMobileMenu(isOpen) {
+        mobileDropdown.classList.toggle("open", isOpen);
+        mobileMenuBtn.setAttribute("aria-expanded", String(isOpen));
+        mobileDropdown.setAttribute("aria-hidden", String(!isOpen));
+      }
+
+      mobileMenuBtn.addEventListener("click", () => {
+        const isOpen = mobileMenuBtn.getAttribute("aria-expanded") === "true";
+        setMobileMenu(!isOpen);
+      });
+
+      mobileDropdown.querySelectorAll("a").forEach((link) => {
+        link.addEventListener("click", () => setMobileMenu(false));
+      });
+
+      /* -------- 3. Главное поле ввода и редакционный ответ -------- */
+      const promptLibrary = {
+        contract: {
+          query: "Сократи технический договор до главных рисков",
+          answer:
+            "В типовом договоре на разработку стоит проверить четыре пункта:\n\n" +
+            "1. Переход исключительных прав — убедитесь, что права переходят после подписания акта, а не только после полной оплаты всех этапов.\n" +
+            "2. Критерии приёмки — без измеримых требований заказчик может возвращать результат на доработку неограниченное число раз.\n" +
+            "3. Ответственность за простой — ограничьте размер неустойки суммой конкретного этапа, а не всей стоимостью договора.\n" +
+            "4. Использование открытых библиотек — зафиксируйте допустимые лицензии, чтобы избежать претензий при передаче исходного кода."
+        },
+        consensus: {
+          query: "Объясни разницу между консенсусом Raft и Paxos",
+          answer:
+            "Оба алгоритма решают задачу согласования состояния в распределённой системе при отказах узлов, но устроены по-разному:\n\n" +
+            "• Paxos формулирует протокол согласования одного значения, оставляя выбор лидера, репликацию журнала и смену конфигурации на усмотрение разработчика. Из-за этого реализации на практике заметно отличаются друг от друга.\n" +
+            "• Raft изначально разделён на три понятные части: выборы лидера, репликация журнала и гарантии безопасности. Все записи строго проходят через текущего лидера, что упрощает отладку и формальную проверку."
+        },
+        architecture: {
+          query: "Проверь архитектуру сервиса на узкие места",
+          answer:
+            "При аудите высоконагруженного сервиса проверка начинается с трёх точек отказа:\n\n" +
+            "1. Синхронные цепочки вызовов — если один внутренний сервис замедляется, за ним встают все вышестоящие потоки. Нужны таймауты и отсечка сбоев.\n" +
+            "2. Общая база данных для чтения и записи — при росте аналитических запросов транзакции начинают блокироваться. Помогает выделение реплик чтения.\n" +
+            "3. Неограниченные очереди задач — без контроля обратного давления всплеск трафика быстро исчерпает память."
+        },
+        article: {
+          query: "Помоги выстроить структуру исследовательской статьи",
+          answer:
+            "Чёткая структура делает работу убедительной ещё до прочтения всех формул:\n\n" +
+            "1. Постановка задачи — какую конкретную проблему не решают существующие методы и почему это важно.\n" +
+            "2. Метод — описание подхода с явным указанием допущений и границ применимости.\n" +
+            "3. Эксперимент — воспроизводимые условия, контрольные базовые модели и отрицательные результаты.\n" +
+            "4. Ограничения и выводы — честный разбор ситуаций, где метод уступает альтернативам."
+        }
+      };
+
+      const heroForm = document.getElementById("heroForm");
+      const heroInput = document.getElementById("heroInput");
+      const answerPanel = document.getElementById("answerPanel");
+      const answerQuery = document.getElementById("answerQuery");
+      const answerBody = document.getElementById("answerBody");
+      const answerClear = document.getElementById("answerClear");
+
+      let typingTimer = null;
+
+      function stopTyping() {
+        if (typingTimer) {
+          clearInterval(typingTimer);
+          typingTimer = null;
+        }
+      }
+
+      function showAnswer(queryText, responseText) {
+        stopTyping();
+        answerQuery.textContent = queryText;
+        answerBody.textContent = "";
+        answerPanel.classList.add("visible");
+
+        const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (prefersReduced) {
+          answerBody.textContent = responseText;
+          return;
+        }
+
+        const textNode = document.createTextNode("");
+        const caret = document.createElement("span");
+        caret.className = "typing-caret";
+        caret.setAttribute("aria-hidden", "true");
+        answerBody.append(textNode, caret);
+
+        let index = 0;
+        typingTimer = setInterval(() => {
+          textNode.nodeValue += responseText.slice(index, index + 3);
+          index += 3;
+          if (index >= responseText.length) {
+            stopTyping();
+            caret.remove();
+          }
+        }, 16);
+      }
+
+      document.querySelectorAll(".suggestion-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const item = promptLibrary[btn.dataset.prompt];
+          if (!item) return;
+          heroInput.value = item.query;
+          showAnswer(item.query, item.answer);
+        });
+      });
+
+      heroForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const text = heroInput.value.trim();
+        if (!text) {
+          heroInput.focus();
+          return;
+        }
+        const customReply =
+          "Запрос принят: «" + text + "».\n\n" +
+          "В рабочем режиме Мера разбирает подобные задачи в три шага: выделяет ключевые ограничения из исходных данных, проверяет логику на внутренние противоречия и формирует краткий вывод с опорой на проверяемые факты.";
+        showAnswer(text, customReply);
+      });
+
+      answerClear.addEventListener("click", () => {
+        stopTyping();
+        answerPanel.classList.remove("visible");
+        heroInput.value = "";
+        heroInput.focus();
+      });
+
+      /* -------- 4. Стеклянный переключатель моделей и таблица -------- */
+      const modelDescriptions = {
+        fast: "<strong>Мера Лёгкая</strong> создана для задач, где важна мгновенная реакция: первичная сортировка документов, короткие справки и встроенные подсказки в интерфейсах.",
+        core: "<strong>Мера Основная</strong> сочетает глубину анализа и предсказуемую скорость. Подходит для ежедневной работы с кодом, договорами, отчётами и большими архивами.",
+        deep: "<strong>Мера Глубокая</strong> выделяет дополнительное время на внутреннюю проверку гипотез. Незаменима при аудите сложных систем, научных расчётах и поиске скрытых противоречий."
+      };
+
+      const switcher = document.getElementById("modelSwitcher");
+      const lens = document.getElementById("segmentedLens");
+      const switcherBtns = switcher.querySelectorAll(".segmented-btn");
+      const tableRows = document.querySelectorAll(".models-table tbody tr");
+      const modelSummary = document.getElementById("modelSummary");
+
+      function positionLens(activeBtn) {
+        if (!activeBtn) return;
+        const left = activeBtn.offsetLeft;
+        const width = activeBtn.offsetWidth;
+        lens.style.width = width + "px";
+        lens.style.transform = "translateX(" + left + "px)";
+      }
+
+      function selectModel(modelKey) {
+        let activeBtn = null;
+        switcherBtns.forEach((btn) => {
+          const isMatch = btn.dataset.model === modelKey;
+          btn.setAttribute("aria-selected", String(isMatch));
+          if (isMatch) activeBtn = btn;
+        });
+
+        tableRows.forEach((row) => {
+          row.classList.toggle("is-active", row.dataset.model === modelKey);
+        });
+
+        modelSummary.innerHTML = modelDescriptions[modelKey] || "";
+        positionLens(activeBtn);
+      }
+
+      switcherBtns.forEach((btn) => {
+        btn.addEventListener("click", () => selectModel(btn.dataset.model));
+      });
+
+      tableRows.forEach((row) => {
+        row.addEventListener("click", () => selectModel(row.dataset.model));
+        row.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            selectModel(row.dataset.model);
+          }
+        });
+      });
+
+      window.addEventListener("resize", () => {
+        const current = switcher.querySelector('.segmented-btn[aria-selected="true"]');
+        positionLens(current);
+      });
+
+      // Инициализация выбранной модели после загрузки шрифтов/вёрстки
+      window.addEventListener("load", () => selectModel("core"));
+      selectModel("core");
+
+      /* -------- 5. Модальное окно исследовательских заметок -------- */
+      const researchNotes = {
+        calibration: {
+          date: "12 декабря 2026",
+          title: "Отказ от догадок при неполных исходных данных",
+          paragraphs: [
+            "В новой серии экспериментов мы оценили, как языковые модели ведут себя в ситуациях, когда в предоставленном документе намеренно отсутствует ответ на поставленный вопрос.",
+            "Добавление этапа внутренней калибровки позволило снизить долю выдуманных утверждений на 74% без потери полноты ответов там, где данные действительно присутствуют.",
+            "Вместо общих формулировок Мера указывает, какого именно фрагмента не хватает для точного вывода, и предлагает перечень уточняющих вопросов."
+          ]
+        },
+        context: {
+          date: "28 ноября 2026",
+          title: "Устойчивость внимания на документах до 200 тысяч слов",
+          paragraphs: [
+            "Работа с длинным контекстом часто страдает от «провала в середине»: модели хорошо помнят начало и конец текста, но теряют детали из центральных разделов.",
+            "Мы пересмотрели схему позиционного кодирования и провели стресс-тестирование на многотомных технических регламентах и крупных репозиториях.",
+            "В результате точность извлечения связанных фактов из середины документа объёмом 256 000 токенов сохранилась на уровне 98,6%."
+          ]
+        },
+        verification: {
+          date: "14 ноября 2026",
+          title: "Пошаговая проверка инженерных спецификаций и кода",
+          paragraphs: [
+            "Сложные ошибки в архитектуре редко лежат в одной строке — обычно они возникают на стыке несогласованных требований и граничных условий.",
+            "Режим Глубокой проверки разбивает спецификацию на проверяемые утверждения и сопоставляет их с реализацией до формирования итогового отчёта.",
+            "Такой подход помогает выявлять гонки состояний, противоречия в правах доступа и неучтённые сценарии отказа ещё на этапе проектирования."
+          ]
+        }
+      };
+
+      const noteModal = document.getElementById("noteModal");
+      const noteModalDate = document.getElementById("noteModalDate");
+      const noteModalTitle = document.getElementById("noteModalTitle");
+      const noteModalBody = document.getElementById("noteModalBody");
+      const noteModalClose = document.getElementById("noteModalClose");
+      let lastFocusedEl = null;
+
+      function openNoteModal(noteKey) {
+        const note = researchNotes[noteKey];
+        if (!note) return;
+
+        lastFocusedEl = document.activeElement;
+        noteModalDate.textContent = note.date;
+        noteModalTitle.textContent = note.title;
+        noteModalBody.innerHTML = "";
+
+        note.paragraphs.forEach((text) => {
+          const p = document.createElement("p");
+          p.textContent = text;
+          noteModalBody.appendChild(p);
+        });
+
+        noteModal.classList.add("open");
+        noteModal.setAttribute("aria-hidden", "false");
+        document.body.style.overflow = "hidden";
+        noteModalClose.focus();
+      }
+
+      function closeNoteModal() {
+        noteModal.classList.remove("open");
+        noteModal.setAttribute("aria-hidden", "true");
+        document.body.style.overflow = "";
+        if (lastFocusedEl && typeof lastFocusedEl.focus === "function") {
+          lastFocusedEl.focus();
+        }
+      }
+
+      document.querySelectorAll(".research-card").forEach((card) => {
+        card.addEventListener("click", () => openNoteModal(card.dataset.note));
+        card.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            openNoteModal(card.dataset.note);
+          }
+        });
+      });
+
+      noteModalClose.addEventListener("click", closeNoteModal);
+      noteModal.addEventListener("click", (event) => {
+        if (event.target === noteModal) closeNoteModal();
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && noteModal.classList.contains("open")) {
+          closeNoteModal();
+        }
+      });
+
+      /* -------- 6. FAQ-аккордеон -------- */
+      const faqTriggers = document.querySelectorAll(".faq-trigger");
+
+      faqTriggers.forEach((trigger) => {
+        trigger.addEventListener("click", () => {
+          const panel = document.getElementById(trigger.getAttribute("aria-controls"));
+          const isOpen = trigger.getAttribute("aria-expanded") === "true";
+
+          faqTriggers.forEach((other) => {
+            other.setAttribute("aria-expanded", "false");
+            const otherPanel = document.getElementById(other.getAttribute("aria-controls"));
+            if (otherPanel) otherPanel.classList.remove("open");
+          });
+
+          if (!isOpen && panel) {
+            trigger.setAttribute("aria-expanded", "true");
+            panel.classList.add("open");
+          }
+        });
+      });
+
+      /* -------- 7. Упругая резиновая мембрана и гравитация при нажатии -------- */
+      (function initElasticGravity() {
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+        if (reducedMotion.matches) return;
+
+        const dimpleEl = document.getElementById("gravityDimple");
+        const rippleEl = document.getElementById("gravityRipple");
+
+        // Аккуратная разбивка главного заголовка на буквы (с сохранением доступности)
+        function wrapHeadingChars(el) {
+          if (!el) return [];
+          const text = el.textContent.trim();
+          el.setAttribute("aria-label", text);
+          el.textContent = "";
+          const nodes = [];
+          const words = text.split(/\s+/);
+
+          words.forEach((word, wIdx) => {
+            const wordWrap = document.createElement("span");
+            wordWrap.style.display = "inline-block";
+            wordWrap.style.whiteSpace = "nowrap";
+            wordWrap.setAttribute("aria-hidden", "true");
+
+            Array.from(word).forEach((ch) => {
+              const span = document.createElement("span");
+              span.className = "elastic-char";
+              span.textContent = ch;
+              wordWrap.appendChild(span);
+              nodes.push(span);
+            });
+
+            el.appendChild(wordWrap);
+            if (wIdx < words.length - 1) {
+              el.appendChild(document.createTextNode(" "));
+            }
+          });
+          return nodes;
+        }
+
+        // Разбивка заголовков секций и манифеста на слова
+        function wrapHeadingWords(elements) {
+          const nodes = [];
+          elements.forEach((el) => {
+            const text = el.textContent.trim();
+            el.setAttribute("aria-label", text);
+            el.textContent = "";
+            const words = text.split(/\s+/);
+
+            words.forEach((word, idx) => {
+              const span = document.createElement("span");
+              span.className = "elastic-word";
+              span.setAttribute("aria-hidden", "true");
+              span.textContent = word;
+              el.appendChild(span);
+              nodes.push(span);
+              if (idx < words.length - 1) {
+                el.appendChild(document.createTextNode(" "));
+              }
+            });
+          });
+          return nodes;
+        }
+
+        const charEls = wrapHeadingChars(document.querySelector(".hero-title"));
+        const wordEls = wrapHeadingWords(
+          document.querySelectorAll(".section-title, .philosophy-statement")
+        );
+        const blockEls = Array.from(
+          document.querySelectorAll(
+            ".hero-subtitle, .hero-input-shell, .hero-optical-bg, .suggestion-btn, .philosophy-copy p, .research-card, .models-table tbody tr, .faq-item, .segmented-track"
+          )
+        );
+
+        function createNode(el, kind) {
+          return {
+            el,
+            kind,
+            x: 0, y: 0, vx: 0, vy: 0,
+            s: 1, vs: 0,
+            rot: 0, vrot: 0,
+            rx: 0, vrx: 0,
+            ry: 0, vry: 0,
+            cx: 0, cy: 0,
+            dirty: false
+          };
+        }
+
+        const nodes = [
+          ...charEls.map((el) => createNode(el, "char")),
+          ...wordEls.map((el) => createNode(el, "word")),
+          ...blockEls.map((el) => createNode(el, "block"))
+        ];
+
+        let isPressed = false;
+        let pointerX = 0;
+        let pointerY = 0;
+        let pressDepth = 0;
+        let rafId = null;
+
+        // Кэшируем центры элементов на момент нажатия, чтобы расчёты не дёргались
+        function cacheNodeCenters() {
+          for (let i = 0; i < nodes.length; i++) {
+            const n = nodes[i];
+            const rect = n.el.getBoundingClientRect();
+            n.cx = rect.left + rect.width * 0.5 - n.x;
+            n.cy = rect.top + rect.height * 0.5 - n.y;
+          }
+        }
+
+        function triggerRipple(x, y) {
+          rippleEl.classList.remove("active");
+          rippleEl.style.setProperty("--rx", x + "px");
+          rippleEl.style.setProperty("--ry", y + "px");
+          void rippleEl.offsetWidth;
+          rippleEl.classList.add("active");
+        }
+
+        function startLoop() {
+          if (rafId === null) {
+            rafId = requestAnimationFrame(tick);
+          }
+        }
+
+        function tick() {
+          // Плавное углубление гравитационной ямы при удержании
+          const targetDepth = isPressed ? 1 : 0;
+          pressDepth += (targetDepth - pressDepth) * (isPressed ? 0.16 : 0.22);
+
+          // Обновляем оптическую вмятину в точке касания
+          if (pressDepth > 0.005) {
+            const dimpleScale = 0.55 + pressDepth * 0.65;
+            dimpleEl.style.opacity = String(Math.min(1, pressDepth * 1.1));
+            dimpleEl.style.transform =
+              "translate3d(" + pointerX + "px, " + pointerY + "px, 0) scale(" + dimpleScale.toFixed(3) + ")";
+          } else {
+            dimpleEl.style.opacity = "0";
+          }
+
+          const stiffness = 0.14;
+          const damping = 0.78;
+          let anyMoving = isPressed || pressDepth > 0.005;
+
+          for (let i = 0; i < nodes.length; i++) {
+            const n = nodes[i];
+            let tx = 0;
+            let ty = 0;
+            let ts = 1;
+            let trot = 0;
+            let trx = 0;
+            let tryDeg = 0;
+
+            if (isPressed && pressDepth > 0.001) {
+              const dx = pointerX - n.cx;
+              const dy = pointerY - n.cy;
+              const dist = Math.hypot(dx, dy);
+              const radius = n.kind === "block" ? 420 : 360;
+
+              if (dist < radius && dist > 1) {
+                const norm = 1 - dist / radius;
+                const falloff = norm * norm * pressDepth;
+                const ux = dx / dist;
+                const uy = dy / dist;
+
+                if (n.kind === "char") {
+                  const pull = falloff * 12.5;
+                  tx = ux * pull;
+                  ty = uy * pull;
+                  ts = 1 - falloff * 0.055;
+                  trot = (ux * uy) * falloff * 7;
+                } else if (n.kind === "word") {
+                  const pull = falloff * 10;
+                  tx = ux * pull;
+                  ty = uy * pull;
+                  ts = 1 - falloff * 0.035;
+                  trot = (ux * uy) * falloff * 4;
+                } else {
+                  const pull = falloff * 8.5;
+                  tx = ux * pull;
+                  ty = uy * pull;
+                  ts = 1 - falloff * 0.022;
+                  trx = -uy * falloff * 3.2;
+                  tryDeg = ux * falloff * 3.2;
+                }
+              }
+            }
+
+            // Пружинная физика (damped harmonic oscillator) для упругого резинового отскока
+            n.vx = (n.vx + (tx - n.x) * stiffness) * damping;
+            n.vy = (n.vy + (ty - n.y) * stiffness) * damping;
+            n.vs = (n.vs + (ts - n.s) * stiffness) * damping;
+            n.vrot = (n.vrot + (trot - n.rot) * stiffness) * damping;
+            n.vrx = (n.vrx + (trx - n.rx) * stiffness) * damping;
+            n.vry = (n.vry + (tryDeg - n.ry) * stiffness) * damping;
+
+            n.x += n.vx;
+            n.y += n.vy;
+            n.s += n.vs;
+            n.rot += n.vrot;
+            n.rx += n.vrx;
+            n.ry += n.vry;
+
+            const settled =
+              Math.abs(n.x) < 0.02 &&
+              Math.abs(n.y) < 0.02 &&
+              Math.abs(n.s - 1) < 0.0005 &&
+              Math.abs(n.rot) < 0.02 &&
+              Math.abs(n.rx) < 0.02 &&
+              Math.abs(n.ry) < 0.02 &&
+              Math.abs(n.vx) < 0.02 &&
+              Math.abs(n.vy) < 0.02;
+
+            if (!settled) {
+              anyMoving = true;
+              n.dirty = true;
+              if (n.kind === "block") {
+                n.el.style.transform =
+                  "perspective(900px) translate3d(" +
+                  n.x.toFixed(2) + "px, " +
+                  n.y.toFixed(2) + "px, 0) scale(" +
+                  n.s.toFixed(4) + ") rotateX(" +
+                  n.rx.toFixed(2) + "deg) rotateY(" +
+                  n.ry.toFixed(2) + "deg)";
+              } else {
+                n.el.style.transform =
+                  "translate3d(" +
+                  n.x.toFixed(2) + "px, " +
+                  n.y.toFixed(2) + "px, 0) scale(" +
+                  n.s.toFixed(4) + ") rotate(" +
+                  n.rot.toFixed(2) + "deg)";
+              }
+            } else if (n.dirty) {
+              // Очищаем transform в покое, чтобы шрифты оставались идеально резкими
+              n.x = 0; n.y = 0; n.s = 1; n.rot = 0; n.rx = 0; n.ry = 0;
+              n.vx = 0; n.vy = 0; n.vs = 0; n.vrot = 0; n.vrx = 0; n.vry = 0;
+              n.el.style.transform = "";
+              n.dirty = false;
+            }
+          }
+
+          if (anyMoving) {
+            rafId = requestAnimationFrame(tick);
+          } else {
+            rafId = null;
+          }
+        }
+
+        window.addEventListener(
+          "pointerdown",
+          (event) => {
+            if (event.button !== 0 && event.pointerType === "mouse") return;
+            if (event.target.closest("input, textarea")) return;
+            if (window.getSelection && window.getSelection().toString().length > 0) return;
+
+            pointerX = event.clientX;
+            pointerY = event.clientY;
+            isPressed = true;
+            cacheNodeCenters();
+            startLoop();
+          },
+          { passive: true }
+        );
+
+        window.addEventListener(
+          "pointermove",
+          (event) => {
+            if (!isPressed) return;
+            pointerX = event.clientX;
+            pointerY = event.clientY;
+          },
+          { passive: true }
+        );
+
+        function releasePress() {
+          if (!isPressed) return;
+          isPressed = false;
+          triggerRipple(pointerX, pointerY);
+          startLoop();
+        }
+
+        window.addEventListener("pointerup", releasePress, { passive: true });
+        window.addEventListener("pointercancel", releasePress, { passive: true });
+      })();
+    })();
+  </script>
+</body>
+</html>
